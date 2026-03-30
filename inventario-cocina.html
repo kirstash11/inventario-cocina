@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Inventario Cocina</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --ent:#16a34a; --ent-bg:#dcfce7; --ent-txt:#166534;
+  --sal:#ea580c; --sal-bg:#ffedd5; --sal-txt:#9a3412;
+  --bg:#f4f6fb; --card:#fff; --border:#e2e8f0;
+  --text:#111827; --muted:#64748b; --accent:#1d4ed8;
+  --acc-bg:#dbeafe; --tab-h:68px;
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);color:var(--text)}
+
+/* ── TAB BAR ── */
+#tab-bar{
+  position:fixed;bottom:0;left:0;right:0;height:var(--tab-h);
+  background:#fff;border-top:1.5px solid var(--border);
+  display:flex;z-index:100;
+}
+.tab-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;border:none;background:none;cursor:pointer;
+  font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.6px;padding:8px 0;
+}
+.tab-btn svg{width:26px;height:26px;stroke-width:1.8}
+.tab-btn.active{color:var(--accent)}
+
+/* ── APP AREA ── */
+#app{position:fixed;top:0;left:0;right:0;bottom:var(--tab-h);overflow:hidden}
+.screen{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 28px}
+.screen.active{display:block}
+
+/* ── SCREEN HEADER ── */
+.screen-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-top:4px}
+.screen-hdr h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+
+/* ── FAB ── */
+.fab{
+  width:52px;height:52px;border-radius:14px;
+  background:var(--accent);color:#fff;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:300;
+  box-shadow:0 4px 16px rgba(29,78,216,.35);flex-shrink:0;
+}
+
+/* ── MOVEMENT CARDS ── */
+.mov-card{
+  background:var(--card);border-radius:14px;border:1.5px solid var(--border);
+  padding:14px 16px;margin-bottom:10px;
+  display:flex;align-items:center;gap:12px;
+}
+.mov-badge{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;letter-spacing:.5px;
+  flex-shrink:0;text-transform:uppercase;
+}
+.mov-badge.ent{background:var(--ent-bg);color:var(--ent-txt)}
+.mov-badge.sal{background:var(--sal-bg);color:var(--sal-txt)}
+.mov-info{flex:1;min-width:0}
+.mov-prod{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mov-meta{font-size:13px;color:var(--muted);margin-top:3px}
+.mov-qty{font-size:24px;font-weight:800;flex-shrink:0;min-width:48px;text-align:right}
+.mov-qty.ent{color:var(--ent)}
+.mov-qty.sal{color:var(--sal)}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:64px 16px;color:var(--muted)}
+.empty svg{width:72px;height:72px;opacity:.2;margin-bottom:14px}
+.empty p{font-size:17px;font-weight:500}
+
+/* ── INV SECTIONS ── */
+.inv-sec{margin-bottom:22px}
+.inv-sec-hdr{
+  font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--accent);padding:6px 4px;
+  border-bottom:2.5px solid var(--accent);margin-bottom:6px;
+}
+.inv-row{
+  display:flex;align-items:center;padding:13px 4px;
+  border-bottom:1px solid var(--border);gap:10px;
+}
+.inv-row:last-child{border-bottom:none}
+.inv-prod{flex:1;font-size:17px;font-weight:500}
+.inv-qty{
+  font-size:22px;font-weight:800;color:var(--accent);
+  min-width:54px;text-align:right;
+}
+.inv-qty.zero{color:var(--muted);font-size:17px;font-weight:400}
+
+/* ── PDF LIST ── */
+.pdf-card{
+  background:var(--card);border-radius:14px;border:1.5px solid var(--border);
+  padding:16px;margin-bottom:10px;
+  display:flex;align-items:center;gap:12px;
+}
+.pdf-icon{
+  width:46px;height:46px;border-radius:12px;
+  background:#fef2f2;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.pdf-icon svg{width:26px;height:26px;color:#dc2626}
+.pdf-info{flex:1;min-width:0}
+.pdf-nombre{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdf-fecha{font-size:13px;color:var(--muted);margin-top:3px}
+.pdf-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-icon{
+  width:42px;height:42px;border-radius:10px;border:1.5px solid var(--border);
+  background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.btn-icon.danger{border-color:#fca5a5;background:#fef2f2}
+.btn-icon svg{width:20px;height:20px}
+.btn-gen{
+  background:var(--accent);color:#fff;border:none;border-radius:10px;
+  padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;
+  height:42px;white-space:nowrap;letter-spacing:.3px;
+}
+.btn-prim{
+  width:100%;padding:18px;border-radius:14px;border:none;
+  background:var(--accent);color:#fff;
+  font-size:18px;font-weight:700;cursor:pointer;margin-top:8px;
+  letter-spacing:.2px;
+}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  display:flex;align-items:flex-end;z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--card);border-radius:22px 22px 0 0;
+  width:100%;max-height:93vh;padding:22px 20px 36px;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.32,.72,0,1);
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.modal-title{font-size:21px;font-weight:800}
+.modal-close{
+  width:36px;height:36px;border-radius:50%;background:var(--bg);border:none;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:22px;color:var(--muted);line-height:1;
+}
+
+/* ── FORM ── */
+.field{margin-bottom:22px}
+.field-lbl{
+  font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;
+  color:var(--muted);margin-bottom:9px;
+}
+
+/* Producto picker button */
+.prod-picker{
+  width:100%;padding:18px;border:2px solid var(--border);border-radius:13px;
+  font-size:18px;font-family:var(--font);color:var(--text);background:var(--bg);
+  text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+}
+.prod-picker.sel{border-color:var(--accent);background:#fff}
+.prod-picker span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.prod-picker svg{flex-shrink:0;margin-left:8px;width:20px;height:20px;color:var(--muted)}
+.prod-placeholder{color:var(--muted) !important}
+
+/* Tipo toggle */
+.tipo-tog{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo-btn{
+  padding:20px;border-radius:13px;border:2px solid var(--border);
+  font-size:19px;font-weight:800;cursor:pointer;text-align:center;
+  background:var(--bg);color:var(--muted);transition:all .15s;text-transform:uppercase;
+}
+.tipo-btn.sel-ent{background:var(--ent-bg);color:var(--ent-txt);border-color:var(--ent)}
+.tipo-btn.sel-sal{background:var(--sal-bg);color:var(--sal-txt);border-color:var(--sal)}
+
+/* Stepper */
+.stepper{
+  display:flex;align-items:center;border:2px solid var(--border);border-radius:13px;overflow:hidden;
+}
+.step-btn{
+  width:72px;height:72px;flex-shrink:0;border:none;background:var(--bg);
+  cursor:pointer;font-size:32px;font-weight:300;color:var(--text);
+  display:flex;align-items:center;justify-content:center;
+}
+.step-btn:active{background:#e2e8f0}
+.step-num{
+  flex:1;text-align:center;font-size:36px;font-weight:800;
+  background:none;border:none;outline:none;font-family:var(--font);color:var(--text);
+  padding:0;
+}
+
+/* Ubicación grid */
+.ubic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ubic-btn{
+  padding:18px 10px;border-radius:13px;border:2px solid var(--border);
+  font-size:15px;font-weight:800;cursor:pointer;text-align:center;
+  background:var(--bg);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;
+  transition:all .15s;
+}
+.ubic-btn.sel{background:var(--acc-bg);color:var(--accent);border-color:var(--accent)}
+
+/* Operario select */
+.field-sel{
+  width:100%;padding:18px;border:2px solid var(--border);border-radius:13px;
+  font-size:18px;font-family:var(--font);color:var(--text);background:var(--bg);
+  appearance:none;outline:none;
+}
+.field-sel:focus{border-color:var(--accent)}
+
+/* Form footer */
+.form-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.btn-cancel{
+  padding:20px;border-radius:13px;border:2px solid var(--border);
+  background:var(--bg);color:var(--muted);font-size:18px;font-weight:700;cursor:pointer;
+}
+.btn-save{
+  padding:20px;border-radius:13px;border:none;
+  background:var(--accent);color:#fff;font-size:18px;font-weight:700;cursor:pointer;
+}
+
+/* ── PRODUCT PICKER MODAL ── */
+#modal-prod .modal{padding-top:20px}
+.search-wrap{position:relative;margin-bottom:14px}
+.search-ico{
+  position:absolute;left:15px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;color:var(--muted);pointer-events:none;
+}
+.search-inp{
+  width:100%;padding:16px 16px 16px 46px;
+  border:2px solid var(--border);border-radius:13px;
+  font-size:17px;font-family:var(--font);background:var(--bg);outline:none;
+}
+.search-inp:focus{border-color:var(--accent)}
+.prod-list{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.prod-item{
+  padding:18px 16px;border-bottom:1px solid var(--border);
+  font-size:17px;font-weight:500;cursor:pointer;
+}
+.prod-item:last-child{border-bottom:none}
+.prod-item:active,.prod-item.sel{background:var(--acc-bg);color:var(--accent)}
+.prod-item mark{background:none;color:var(--accent);font-weight:800}
+.no-results{text-align:center;padding:32px;color:var(--muted);font-size:16px}
+
+/* ── NOMBRE PDF MODAL ── */
+.nombre-inp{
+  width:100%;padding:18px;border:2px solid var(--border);border-radius:13px;
+  font-size:19px;font-family:var(--font);color:var(--text);background:var(--bg);
+  outline:none;margin-bottom:16px;
+}
+.nombre-inp:focus{border-color:var(--accent)}
+
+/* ── FILTER BAR (Inventario) ── */
+.filter-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin-bottom:4px;scrollbar-width:none}
+.filter-bar::-webkit-scrollbar{display:none}
+.filter-chip{
+  flex-shrink:0;padding:10px 16px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--bg);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;
+  text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;
+}
+.filter-chip.active{background:var(--acc-bg);color:var(--accent);border-color:var(--accent)}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:calc(var(--tab-h) + 16px);left:50%;transform:translateX(-50%) translateY(20px);
+  background:#111827;color:#fff;padding:12px 22px;border-radius:10px;
+  font-size:15px;font-weight:600;opacity:0;z-index:300;transition:all .3s;
+  pointer-events:none;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ──────────────── SCREEN: MOVIMIENTOS ──────────────── -->
+<div id="app">
+<section id="s-movimientos" class="screen active">
+  <div class="screen-hdr">
+    <h1>Movimientos</h1>
+    <button class="fab" onclick="abrirMovModal()" aria-label="Nuevo movimiento">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+  <div id="mov-list"></div>
+</section>
+
+<!-- ──────────────── SCREEN: INVENTARIO ACTUAL ──────────────── -->
+<section id="s-inventario" class="screen">
+  <div class="screen-hdr"><h1>Inventario Actual</h1></div>
+  <div class="filter-bar" id="filter-bar"></div>
+  <div id="inv-list"></div>
+</section>
+
+<!-- ──────────────── SCREEN: PDF ──────────────── -->
+<section id="s-pdf" class="screen">
+  <div class="screen-hdr"><h1>Informes PDF</h1></div>
+  <div id="pdf-list"></div>
+  <button class="btn-prim" onclick="abrirNuevoPdf()">+ Guardar inventario actual</button>
+</section>
+</div>
+
+<!-- ──────────────── TAB BAR ──────────────── -->
+<nav id="tab-bar">
+  <button class="tab-btn active" data-tab="movimientos" onclick="goTab('movimientos')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
+    Movimientos
+  </button>
+  <button class="tab-btn" data-tab="inventario" onclick="goTab('inventario')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="3" width="20" height="5" rx="1"/><rect x="2" y="11" width="20" height="5" rx="1"/><rect x="2" y="19" width="20" height="5" rx="1"/></svg>
+    Inventario
+  </button>
+  <button class="tab-btn" data-tab="pdf" onclick="goTab('pdf')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    PDF
+  </button>
+</nav>
+
+<!-- ──────────────── MODAL: NUEVO MOVIMIENTO ──────────────── -->
+<div id="modal-mov" class="modal-overlay" onclick="overlayClose(event,'modal-mov')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Nuevo movimiento</span>
+      <button class="modal-close" onclick="cerrarModal('modal-mov')">×</button>
+    </div>
+
+    <!-- PRODUCTO -->
+    <div class="field">
+      <div class="field-lbl">Producto</div>
+      <button class="prod-picker" id="prod-btn" onclick="abrirProdPicker()">
+        <span id="prod-btn-txt" class="prod-placeholder">Seleccionar producto…</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <!-- TIPO -->
+    <div class="field">
+      <div class="field-lbl">Tipo</div>
+      <div class="tipo-tog">
+        <button class="tipo-btn" id="btn-ent" onclick="setTipo('entrada')">↑ Entrada</button>
+        <button class="tipo-btn" id="btn-sal" onclick="setTipo('salida')">↓ Salida</button>
+      </div>
+    </div>
+
+    <!-- CANTIDAD -->
+    <div class="field">
+      <div class="field-lbl">Cantidad</div>
+      <div class="stepper">
+        <button class="step-btn" onclick="stepQty(-1)">−</button>
+        <input class="step-num" id="qty-input" type="number" value="1" min="1" inputmode="numeric" onchange="snapQty()">
+        <button class="step-btn" onclick="stepQty(1)">+</button>
+      </div>
+    </div>
+
+    <!-- UBICACIÓN -->
+    <div class="field">
+      <div class="field-lbl">Ubicación (nevera)</div>
+      <div class="ubic-grid" id="ubic-grid"></div>
+    </div>
+
+    <!-- OPERARIO -->
+    <div class="field">
+      <div class="field-lbl">Operario</div>
+      <select class="field-sel" id="op-sel">
+        <option value="">Seleccionar operario…</option>
+      </select>
+    </div>
+
+    <div class="form-foot">
+      <button class="btn-cancel" onclick="cerrarModal('modal-mov')">Cancelar</button>
+      <button class="btn-save" onclick="guardarMovimiento()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────── MODAL: SELECTOR PRODUCTO ──────────────── -->
+<div id="modal-prod" class="modal-overlay" onclick="overlayClose(event,'modal-prod')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Seleccionar producto</span>
+      <button class="modal-close" onclick="cerrarModal('modal-prod')">×</button>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-inp" id="prod-search" type="text" placeholder="Buscar producto…" oninput="filtrarProductos()" autocomplete="off">
+    </div>
+    <div class="prod-list" id="prod-list"></div>
+  </div>
+</div>
+
+<!-- ──────────────── MODAL: NOMBRE PDF ──────────────── -->
+<div id="modal-pdf-nombre" class="modal-overlay" onclick="overlayClose(event,'modal-pdf-nombre')">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Guardar inventario</span>
+      <button class="modal-close" onclick="cerrarModal('modal-pdf-nombre')">×</button>
+    </div>
+    <div class="field-lbl" style="margin-bottom:10px">Nombre del informe</div>
+    <input class="nombre-inp" id="pdf-nombre-inp" type="text" placeholder="Ej: Inventario 29-03-26">
+    <div class="form-foot">
+      <button class="btn-cancel" onclick="cerrarModal('modal-pdf-nombre')">Cancelar</button>
+      <button class="btn-save" onclick="guardarPdfSnapshot()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  DATOS
+// ════════════════════════════════════════════════
+
+const PRODUCTOS = [
+  'Abadejo con salsa de tomate',
+  'Acelgas al vapor',
+  'Albóndigas de carne vacuno',
+  'Arroz al curry con guisantes',
+  'Arroz caldoso de pollo',
+  'Arroz hervido',
+  'Arroz hervido con verduras',
+  'Butifarra a la plancha',
+  'Calabacín a la plancha',
+  'Calamar romano claro',
+  'Canalones de carne cerdo',
+  'Carne de cerdo con champiñones',
+  'Carne de cerdo con tomate',
+  'Carne de vacuno en salsa',
+  'Crema de brócoli',
+  'Crema de champiñones',
+  'Crema de legumbres',
+  'Crema de verduras amarilla',
+  'Crema de zanahoria sin lactosa',
+  'Crep relleno de espinacas',
+  'Croqueta precocinada',
+  'Dorada al horno',
+  'Empanadilla precocinada',
+  'Ensalada con atún y tomate',
+  'Estofado de pavo con verduras',
+  'Hamburguesa precocinada',
+  'Huevos revueltos',
+  'Jamoncitos de pollo ahumados',
+  'Judías verdes al vapor',
+  'Lomo de cerdo a la plancha',
+  'Macarrones al pesto',
+  'Macarrones con atún y tomate',
+  'Menestra de verduras',
+  'Merluza al ajillo',
+  'Merluza del pacífico',
+  'Merluza con crema de champiñones',
+  'Pasta con salsa de queso',
+  'Patata con especias',
+  'Patata hervida sin sal',
+  'Pechuga de pollo',
+  'Pollo a la plancha con pimientos',
+  'Salmón a la plancha',
+  'Saltado de carne de cerdo',
+  'Tiras de pavo a la plancha',
+  'Tortilla francesa de atún',
+].sort((a,b) => a.localeCompare(b,'es'));
+
+const UBICACIONES = ['C1-SERVICIO','C2-SERVICIO','C2-STOCK','C3-STOCK','C4-STOCK','SECO-STOCK'];
+
+const OPERARIOS = ['Ana García','Carlos López','Laura Martínez','María Sánchez','Pedro Ruiz'];
+
+// ── localStorage ──
+function getMovs()  { try { return JSON.parse(localStorage.getItem('ic_movs') || '[]'); } catch{return[]} }
+function getPdfs()  { try { return JSON.parse(localStorage.getItem('ic_pdfs') || '[]'); } catch{return[]} }
+function saveMovs(d){ localStorage.setItem('ic_movs', JSON.stringify(d)); }
+function savePdfs(d){ localStorage.setItem('ic_pdfs', JSON.stringify(d)); }
+
+// ── Calcular stock actual ──
+function calcStock() {
+  const movs = getMovs();
+  const stock = {}; // stock[ubicacion][producto] = qty
+  for (const m of movs) {
+    if (!stock[m.ubicacion]) stock[m.ubicacion] = {};
+    if (!stock[m.ubicacion][m.producto]) stock[m.ubicacion][m.producto] = 0;
+    stock[m.ubicacion][m.producto] += m.tipo === 'entrada' ? m.cantidad : -m.cantidad;
+  }
+  return stock;
+}
+
+// ════════════════════════════════════════════════
+//  NAVEGACIÓN
+// ════════════════════════════════════════════════
+function goTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('s-' + tab).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  if (tab === 'movimientos') renderMovimientos();
+  if (tab === 'inventario')  renderInventario();
+  if (tab === 'pdf')         renderPdfs();
+}
+
+// ════════════════════════════════════════════════
+//  RENDER: MOVIMIENTOS
+// ════════════════════════════════════════════════
+function renderMovimientos() {
+  const movs = getMovs().slice().reverse();
+  const el = document.getElementById('mov-list');
+  if (!movs.length) {
+    el.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 13h6M9 17h4"/></svg>
+      <p>Sin movimientos aún</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML = movs.map(m => {
+    const cls = m.tipo === 'entrada' ? 'ent' : 'sal';
+    const lbl = m.tipo === 'entrada' ? 'ENT' : 'SAL';
+    const sgn = m.tipo === 'entrada' ? '+' : '−';
+    const fecha = new Date(m.ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    const hora  = new Date(m.ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    return `<div class="mov-card">
+      <div class="mov-badge ${cls}">${lbl}</div>
+      <div class="mov-info">
+        <div class="mov-prod">${m.producto}</div>
+        <div class="mov-meta">${m.ubicacion} · ${m.operario} · ${fecha} ${hora}</div>
+      </div>
+      <div class="mov-qty ${cls}">${sgn}${m.cantidad}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+//  RENDER: INVENTARIO ACTUAL
+// ════════════════════════════════════════════════
+let invFiltro = 'TODOS';
+
+function renderInventario() {
+  // Filter chips
+  const chipEl = document.getElementById('filter-bar');
+  const opts = ['TODOS', ...UBICACIONES];
+  chipEl.innerHTML = opts.map(u =>
+    `<button class="filter-chip ${invFiltro===u?'active':''}" onclick="setFiltro('${u}')">${u}</button>`
+  ).join('');
+
+  const stock = calcStock();
+  const el = document.getElementById('inv-list');
+  const ubics = invFiltro === 'TODOS' ? UBICACIONES : [invFiltro];
+
+  let html = '';
+  let total = 0;
+  for (const ubic of ubics) {
+    const dat = stock[ubic] || {};
+    const prods = Object.keys(dat).sort((a,b) => a.localeCompare(b,'es'));
+    if (!prods.length && invFiltro !== 'TODOS') {
+      html += `<div class="inv-sec">
+        <div class="inv-sec-hdr">${ubic}</div>
+        <div class="empty" style="padding:24px 4px"><p style="font-size:15px">Sin stock registrado</p></div>
+      </div>`;
+      continue;
+    }
+    if (!prods.length) continue;
+    total += prods.length;
+    html += `<div class="inv-sec">
+      <div class="inv-sec-hdr">${ubic}</div>
+      ${prods.map(p => {
+        const q = dat[p];
+        const cls = q <= 0 ? 'zero' : '';
+        return `<div class="inv-row">
+          <span class="inv-prod">${p}</span>
+          <span class="inv-qty ${cls}">${q > 0 ? q : 0}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  if (!total && invFiltro === 'TODOS') {
+    el.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="20" height="5" rx="1"/><rect x="2" y="11" width="20" height="5" rx="1"/><rect x="2" y="19" width="20" height="5" rx="1"/></svg>
+      <p>Sin datos de inventario aún</p>
+    </div>`;
+  } else {
+    el.innerHTML = html;
+  }
+}
+
+function setFiltro(u) {
+  invFiltro = u;
+  renderInventario();
+}
+
+// ════════════════════════════════════════════════
+//  RENDER: PDFs
+// ════════════════════════════════════════════════
+function renderPdfs() {
+  const pdfs = getPdfs().slice().reverse();
+  const el = document.getElementById('pdf-list');
+  if (!pdfs.length) {
+    el.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <p>Sin informes guardados</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML = pdfs.map(p => {
+    const fecha = new Date(p.ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
+    return `<div class="pdf-card">
+      <div class="pdf-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <div class="pdf-info">
+        <div class="pdf-nombre">${p.nombre}</div>
+        <div class="pdf-fecha">${fecha}</div>
+      </div>
+      <div class="pdf-actions">
+        <button class="btn-gen" onclick="generarPdf(${p.id})">PDF</button>
+        <button class="btn-icon danger" onclick="eliminarPdf(${p.id})" title="Eliminar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+//  MODAL: NUEVO MOVIMIENTO
+// ════════════════════════════════════════════════
+let formState = { producto: '', tipo: '', ubicacion: '' };
+
+function abrirMovModal() {
+  formState = { producto: '', tipo: 'entrada', ubicacion: '' };
+
+  // Reset UI
+  document.getElementById('prod-btn-txt').textContent = 'Seleccionar producto…';
+  document.getElementById('prod-btn-txt').className = 'prod-placeholder';
+  document.getElementById('prod-btn').classList.remove('sel');
+  document.getElementById('qty-input').value = 1;
+  setTipo('entrada');
+
+  // Build ubicación grid
+  const grid = document.getElementById('ubic-grid');
+  grid.innerHTML = UBICACIONES.map(u =>
+    `<button class="ubic-btn" data-ubic="${u}" onclick="setUbic('${u}')">${u}</button>`
+  ).join('');
+
+  // Build operario select
+  const sel = document.getElementById('op-sel');
+  sel.innerHTML = '<option value="">Seleccionar operario…</option>' +
+    OPERARIOS.map(o => `<option>${o}</option>`).join('');
+
+  abrirModal('modal-mov');
+}
+
+function setTipo(t) {
+  formState.tipo = t;
+  document.getElementById('btn-ent').className = 'tipo-btn' + (t==='entrada'?' sel-ent':'');
+  document.getElementById('btn-sal').className = 'tipo-btn' + (t==='salida'?' sel-sal':'');
+}
+
+function setUbic(u) {
+  formState.ubicacion = u;
+  document.querySelectorAll('.ubic-btn').forEach(b => {
+    b.classList.toggle('sel', b.dataset.ubic === u);
+  });
+}
+
+function stepQty(d) {
+  const inp = document.getElementById('qty-input');
+  const v = Math.max(1, (parseInt(inp.value)||1) + d);
+  inp.value = v;
+}
+
+function snapQty() {
+  const inp = document.getElementById('qty-input');
+  if (!inp.value || inp.value < 1) inp.value = 1;
+}
+
+function guardarMovimiento() {
+  const producto  = formState.producto;
+  const tipo      = formState.tipo;
+  const ubicacion = formState.ubicacion;
+  const cantidad  = parseInt(document.getElementById('qty-input').value) || 1;
+  const operario  = document.getElementById('op-sel').value;
+
+  if (!producto)  { toast('Selecciona un producto'); return; }
+  if (!ubicacion) { toast('Selecciona una ubicación'); return; }
+  if (!operario)  { toast('Selecciona un operario'); return; }
+
+  const movs = getMovs();
+  movs.push({
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    producto, tipo, cantidad, ubicacion, operario
+  });
+  saveMovs(movs);
+
+  cerrarModal('modal-mov');
+  renderMovimientos();
+  toast(tipo === 'entrada' ? '✓ Entrada registrada' : '✓ Salida registrada');
+}
+
+// ════════════════════════════════════════════════
+//  MODAL: SELECTOR PRODUCTO
+// ════════════════════════════════════════════════
+function abrirProdPicker() {
+  document.getElementById('prod-search').value = '';
+  filtrarProductos();
+  abrirModal('modal-prod');
+  setTimeout(() => document.getElementById('prod-search').focus(), 350);
+}
+
+function filtrarProductos() {
+  const q = document.getElementById('prod-search').value.toLowerCase().trim();
+  const lista = document.getElementById('prod-list');
+  const filtrados = q ? PRODUCTOS.filter(p => p.toLowerCase().includes(q)) : PRODUCTOS;
+
+  if (!filtrados.length) {
+    lista.innerHTML = '<div class="no-results">Sin resultados</div>';
+    return;
+  }
+
+  lista.innerHTML = filtrados.map(p => {
+    const sel = p === formState.producto ? ' sel' : '';
+    let txt = p;
+    if (q) {
+      const idx = p.toLowerCase().indexOf(q);
+      txt = p.slice(0,idx) + '<mark>' + p.slice(idx,idx+q.length) + '</mark>' + p.slice(idx+q.length);
+    }
+    return `<div class="prod-item${sel}" onclick="elegirProducto('${p.replace(/'/g,"\\'")}')">${txt}</div>`;
+  }).join('');
+}
+
+function elegirProducto(p) {
+  formState.producto = p;
+  const btn = document.getElementById('prod-btn');
+  const txt = document.getElementById('prod-btn-txt');
+  txt.textContent = p;
+  txt.className = '';
+  btn.classList.add('sel');
+  cerrarModal('modal-prod');
+}
+
+// ════════════════════════════════════════════════
+//  PDF SNAPSHOT
+// ════════════════════════════════════════════════
+function abrirNuevoPdf() {
+  const hoy = new Date();
+  const nombre = `Inventario ${hoy.getDate().toString().padStart(2,'0')}-${(hoy.getMonth()+1).toString().padStart(2,'0')}-${String(hoy.getFullYear()).slice(2)}`;
+  document.getElementById('pdf-nombre-inp').value = nombre;
+  abrirModal('modal-pdf-nombre');
+}
+
+function guardarPdfSnapshot() {
+  const nombre = document.getElementById('pdf-nombre-inp').value.trim();
+  if (!nombre) { toast('Introduce un nombre'); return; }
+
+  const stock = calcStock();
+  const pdfs = getPdfs();
+  pdfs.push({
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    nombre,
+    stock
+  });
+  savePdfs(pdfs);
+  cerrarModal('modal-pdf-nombre');
+  renderPdfs();
+  toast('✓ Inventario guardado');
+}
+
+function eliminarPdf(id) {
+  if (!confirm('¿Eliminar este informe?')) return;
+  savePdfs(getPdfs().filter(p => p.id !== id));
+  renderPdfs();
+  toast('Informe eliminado');
+}
+
+function generarPdf(id) {
+  const snap = getPdfs().find(p => p.id === id);
+  if (!snap) return;
+
+  const fecha = new Date(snap.ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
+
+  let seccionesHTML = '';
+  for (const ubic of UBICACIONES) {
+    const dat = snap.stock[ubic] || {};
+    const prods = Object.keys(dat).filter(k => dat[k] > 0).sort((a,b) => a.localeCompare(b,'es'));
+    if (!prods.length) continue;
+    const filas = prods.map(p => `
+      <tr>
+        <td>${p}</td>
+        <td style="text-align:right;font-weight:700">${dat[p]}</td>
+      </tr>`).join('');
+    seccionesHTML += `
+      <h3 style="margin:24px 0 8px;font-size:14px;letter-spacing:1px;text-transform:uppercase;color:#1d4ed8;border-bottom:2px solid #1d4ed8;padding-bottom:4px">${ubic}</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <thead>
+          <tr style="background:#f1f5f9">
+            <th style="text-align:left;padding:8px 6px;border-bottom:1px solid #e2e8f0">Producto</th>
+            <th style="text-align:right;padding:8px 6px;border-bottom:1px solid #e2e8f0;width:80px">Unidades</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>`;
+  }
+
+  const html = `<!DOCTYPE html><html lang="es"><head>
+    <meta charset="UTF-8">
+    <title>${snap.nombre}</title>
+    <style>
+      body{font-family:'Segoe UI',sans-serif;color:#111;padding:32px;max-width:700px;margin:auto}
+      h1{font-size:22px;margin-bottom:4px}
+      .sub{color:#64748b;font-size:14px;margin-bottom:8px}
+      tbody tr:nth-child(even){background:#f8fafc}
+      tbody td{padding:7px 6px;border-bottom:1px solid #f1f5f9}
+      @media print{body{padding:16px}}
+    </style>
+  </head><body>
+    <h1>${snap.nombre}</h1>
+    <div class="sub">Fecha del informe: ${fecha}</div>
+    <hr style="margin:12px 0 4px;border:none;border-top:2px solid #e2e8f0">
+    ${seccionesHTML || '<p style="color:#94a3b8;margin-top:20px">Sin stock registrado.</p>'}
+    <p style="margin-top:32px;font-size:12px;color:#94a3b8">Generado el ${new Date().toLocaleDateString('es-ES')} · Inventario Cocina</p>
+  </body></html>`;
+
+  const w = window.open('', '_blank');
+  if (w) {
+    w.document.write(html);
+    w.document.close();
+    setTimeout(() => w.print(), 400);
+  }
+}
+
+// ════════════════════════════════════════════════
+//  UTILIDADES
+// ════════════════════════════════════════════════
+function abrirModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function cerrarModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function overlayClose(e, id) {
+  if (e.target.id === id) cerrarModal(id);
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+renderMovimientos();
+</script>
+</body>
+</html>
